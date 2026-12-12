@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corredino">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Corredino</title>
+<style>
+:root{--bg:#fff7f3;--card:#fff;--ink:#3f2d35;--muted:#856d76;--accent:#d96c8a;--accent2:#7a9e7e;--line:#f0d9df;--soft:#fdecef;--warn:#b7791f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:rgba(255,247,243,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+h1{margin:0;font-size:24px}header small{color:var(--muted)}.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 18px rgba(120,70,85,.05)}
+h2,h3{margin-top:0}.muted{color:var(--muted);font-size:13px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:4px;font-weight:700}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}textarea{min-height:74px;resize:vertical}
+button{font:inherit;cursor:pointer}.primary{width:100%;border:0;border-radius:14px;padding:14px;background:var(--accent);color:#fff;font-weight:800}.secondary{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff;font-weight:700;margin-top:9px}
+.small{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700}.danger{color:#b42318}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.summary div{background:var(--soft);border-radius:14px;padding:12px;text-align:center}.summary strong{display:block;font-size:22px}.summary span{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.filters .wide{grid-column:span 2}
+.item{border-top:1px solid var(--line);padding:13px 0}.item:first-of-type{border-top:0}.item-head{display:flex;justify-content:space-between;gap:10px}.item-title{font-weight:800}.tag{display:inline-block;background:var(--soft);border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;color:#9b4a63;margin:3px 3px 0 0}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:800}.qty strong{min-width:54px;text-align:center}
+.progress{height:8px;background:#f3e2e7;border-radius:99px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;background:var(--accent2)}
+.status{font-size:12px;font-weight:800}.status.missing{color:var(--warn)}.status.done{color:var(--accent2)}.status.reserved{color:#7c5cbf}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}nav button{border:0;background:none;color:var(--muted);font-size:12px;font-weight:800;padding:7px}nav button.active{color:var(--accent)}
+.toast{position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;background:#3f2d35;color:#fff;border-radius:999px;padding:10px 16px;font-weight:700;display:none;max-width:90vw;text-align:center}
+.hidden{display:none!important}.notice{border-left:4px solid var(--accent);background:var(--soft);padding:11px 12px;border-radius:10px}
+@media(max-width:560px){.grid,.filters{grid-template-columns:1fr}.filters .wide{grid-column:span 1}.summary{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Corredino 👶</h1><small id="subtitle">La lista condivisa per la piccola</small></div>
+  <div class="pill" id="modePill">Caricamento…</div>
+</header>
+<div class="toast" id="toast"></div>
+
+<main id="setupView" class="hidden">
+  <section class="card">
+    <h2>Benvenuti</h2>
+    <p class="muted" id="setupText">Crea la lista della bambina oppure entra con il link di invito ricevuto dalla famiglia.</p>
+    <div class="field" style="margin-bottom:10px"><label>Il tuo nome</label><input id="personName" placeholder="Es. Mamma, Zio Salvatore, Nonna"></div>
+    <div id="createBox">
+      <div class="field" style="margin-bottom:10px"><label>Nome della lista</label><input id="listName" value="Corredino della piccola"></div>
+      <div class="field" style="margin-bottom:12px"><label>Nome della bambina (facoltativo)</label><input id="babyName" placeholder="Se già deciso"></div>
+      <button class="primary" onclick="createList()">Crea lista condivisa</button>
+    </div>
+    <div id="joinBox" class="hidden">
+      <button class="primary" onclick="joinList()">Entra nella lista della famiglia</button>
+    </div>
+    <p class="muted" id="demoNote"></p>
+  </section>
+</main>
+
+<main id="appView" class="hidden">
+  <section id="viewList">
+    <div class="card">
+      <h2 id="listTitle">Corredino</h2>
+      <p class="muted" id="roleText"></p>
+      <div class="summary">
+        <div><strong id="sumItems">0</strong><span>Oggetti</span></div>
+        <div><strong id="sumOwned">0</strong><span>Già avuti</span></div>
+        <div><strong id="sumMissing">0</strong><span>Ancora utili</span></div>
+      </div>
+    </div>
+    <div class="card filters">
+      <input class="wide" id="searchInput" placeholder="Cerca body, culletta, pannolini…" oninput="renderItems()">
+      <select id="categoryFilter" onchange="renderItems()"><option value="">Tutte le categorie</option></select>
+      <select id="statusFilter" onchange="renderItems()">
+        <option value="">Tutti gli stati</option><option value="missing">Ancora utili</option><option value="done">Completi</option><option value="reserved">Prenotati</option>
+      </select>
+      <select id="ageFilter" onchange="renderItems()"><option value="">Tutte le età/taglie</option></select>
+      <select id="sortSelect" onchange="renderItems()"><option value="category">Ordina per categoria</option><option value="age">Ordina per età</option><option value="missing">Prima i mancanti</option><option value="name">Ordina per nome</option></select>
+    </div>
+    <div class="card"><div id="itemsContainer"></div></div>
+  </section>
+
+  <section id="viewAdd" class="hidden">
+    <div class="card">
+      <h2 id="formTitle">Aggiungi oggetto</h2>
+      <input type="hidden" id="itemId">
+      <div class="field" style="margin-bottom:10px"><label>Oggetto</label><input id="itemName" placeholder="Es. Body manica lunga"></div>
+      <div class="grid">
+        <div class="field"><label>Categoria</label><select id="itemCategory" onchange="updateSubcategories()"></select></div>
+        <div class="field"><label>Sottocategoria</label><input id="itemSubcategory" list="subcategoryList" placeholder="Es. Body"><datalist id="subcategoryList"></datalist></div>
+        <div class="field"><label>Età / taglia</label><select id="itemAge"></select></div>
+        <div class="field"><label>Stato</label><select id="itemStatus"><option value="to_buy">Da comprare</option><option value="owned">Già comprato</option><option value="gift">Ricevuto in regalo</option><option value="reserved">Prenotato</option></select></div>
+        <div class="field"><label>Quantità già avuta</label><input id="itemOwned" type="number" min="0" value="0"></div>
+        <div class="field"><label>Quantità desiderata</label><input id="itemDesired" type="number" min="0" value="1"></div>
+        <div class="field"><label>Colore / stagione</label><input id="itemVariant" placeholder="Es. bianco, inverno"></div>
+        <div class="field"><label>Regalato / prenotato da</label><input id="itemFrom" placeholder="Nome"></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label>Note</label><textarea id="itemNote" placeholder="Marca, negozio, link, dettagli…"></textarea></div>
+      <button class="primary" style="margin-top:12px" onclick="saveItem()">Salva oggetto</button>
+      <button class="secondary" onclick="resetForm()">Annulla / nuovo oggetto</button>
+    </div>
+  </section>
+
+  <section id="viewFamily" class="hidden">
+    <div class="card">
+      <h2>Famiglia e condivisione</h2>
+      <p class="muted">Chi entra come familiare può vedere la lista e prenotare un regalo. Solo proprietaria e redattori possono aggiungere o modificare gli oggetti.</p>
+      <div id="membersContainer"></div>
+      <div id="inviteBox" class="hidden">
+        <button class="secondary" onclick="shareInvite('viewer')">Condividi invito famiglia</button>
+        <button class="secondary" onclick="shareInvite('editor')">Condividi invito redattore</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Esporta</h3>
+      <button class="secondary" onclick="exportCSV()">Esporta lista CSV</button>
+      <button class="secondary" onclick="copyMissing()">Copia elenco cose ancora utili</button>
+      <button class="secondary" onclick="exportJSON()">Backup JSON</button>
+    </div>
+    <div class="card notice"><strong>Privacy:</strong><div class="muted">La lista è accessibile solo a chi riceve un invito. Non condividere il link pubblicamente.</div></div>
+  </section>
+</main>
+
+<nav id="bottomNav" class="hidden">
+  <button id="navList" class="active" onclick="switchTab('list')">Lista</button>
+  <button id="navAdd" onclick="switchTab('add')">Aggiungi</button>
+  <button id="navFamily" onclick="switchTab('family')">Famiglia</button>
+</nav>
+
+<script src="config.js"></script>
+<script type="module">
+const CATEGORIES = {
+  "Abbigliamento": ["Body","Tutina","Maglietta","Pantaloni","Pigiama","Calzini","Cappellino","Giacca","Vestito","Altro"],
+  "Nanna": ["Culletta","Culla","Materasso","Lenzuola","Coperta","Sacco nanna","Riduttore","Altro"],
+  "Passeggio e viaggio": ["Passeggino","Ovetto","Seggiolino auto","Base auto","Marsupio","Borsa fasciatoio","Altro"],
+  "Igiene e cambio": ["Fasciatoio","Pannolini","Salviette","Crema","Vaschetta","Asciugamani","Termometro","Altro"],
+  "Alimentazione": ["Biberon","Tiralatte","Sterilizzatore","Bavaglini","Seggiolone","Ciuccio","Altro"],
+  "Casa e sicurezza": ["Sdraietta","Box","Tappeto gioco","Monitor","Protezioni","Altro"],
+  "Giochi e libri": ["Gioco","Libro","Peluches","Palestrina","Altro"],
+  "Mamma e ospedale": ["Borsa ospedale","Assorbenti","Coppette","Camicia da notte","Altro"],
+  "Altro": ["Altro"]
+};
+const AGES = ["Non applicabile","0-1 mese","1-3 mesi","3-6 mesi","6-9 mesi","9-12 mesi","12-18 mesi","18-24 mesi","Taglia 1","Taglia 2","Taglia 3","Taglia 4","Taglia 5"];
+const config = window.CORREDINO_FIREBASE_CONFIG || {};
+const demoMode = !config.apiKey || config.apiKey.includes("INSERISCI");
+let fb = null, user = null, currentList = null, currentMember = null, items = [], members = [], unsubscribers = [];
+let pendingInvite = new URLSearchParams(location.search).get("invite") || localStorage.getItem("corredinoInvite") || "";
+if (pendingInvite) localStorage.setItem("corredinoInvite", pendingInvite);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
+function canEdit(){return currentMember && ["owner","editor"].includes(currentMember.role)}
+function roleLabel(role){return {owner:"Proprietaria/o",editor:"Redattore",viewer:"Familiare"}[role] || role}
+async function sha256(text){
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function makeInviteCode(){
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes=new Uint8Array(20);crypto.getRandomValues(bytes);
+  return [...bytes].map(b=>alphabet[b%alphabet.length]).join("");
+}
+
+async function initFirebase(){
+  if(demoMode) return;
+  const [{initializeApp},{getAuth,signInAnonymously,onAuthStateChanged},firestore] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js")
+  ]);
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  const db = firestore.getFirestore(app);
+  fb = {auth, db, ...firestore};
+  await new Promise((resolve,reject)=>{
+    const off = onAuthStateChanged(auth, async u=>{
+      if(u){user=u;off();resolve();}
+      else { try{await signInAnonymously(auth);}catch(e){off();reject(e);} }
+    }, reject);
+  });
+}
+function demoData(){
+  try{return JSON.parse(localStorage.getItem("corredinoDemo")||"null")}catch{return null}
+}
+function saveDemo(){
+  localStorage.setItem("corredinoDemo", JSON.stringify({list:currentList,member:currentMember,items,members}));
+}
+async function init(){
+  populateStaticControls();
+  $("personName").value = localStorage.getItem("corredinoName") || "";
+  $("modePill").textContent = demoMode ? "Modalità demo" : "Condivisa";
+  if(demoMode){
+    $("demoNote").textContent = "Modalità demo: i dati restano solo su questo dispositivo finché non colleghiamo Firebase.";
+    const saved=demoData();
+    if(saved && saved.list){currentList=saved.list;currentMember=saved.member;items=saved.items||[];members=saved.members||[];showApp();return;}
+  } else {
+    try{
+      await initFirebase();
+      const savedListId=localStorage.getItem("corredinoListId");
+      if(savedListId && await loadList(savedListId)) {showApp();return;}
+    }catch(e){console.error(e);toast("Connessione al database non riuscita");}
+  }
+  $("setupView").classList.remove("hidden");
+  if(pendingInvite){$("createBox").classList.add("hidden");$("joinBox").classList.remove("hidden");$("setupText").textContent="Hai ricevuto un invito: inserisci il tuo nome per entrare nella lista condivisa.";}
+}
+function populateStaticControls(){
+  $("itemCategory").innerHTML=Object.keys(CATEGORIES).map(c=>`<option>${esc(c)}</option>`).join("");
+  $("categoryFilter").innerHTML='<option value="">Tutte le categorie</option>'+Object.keys(CATEGORIES).map(c=>`<option>${esc(c)}</option>`).join("");
+  $("itemAge").innerHTML=AGES.map(a=>`<option>${esc(a)}</option>`).join("");
+  $("ageFilter").innerHTML='<option value="">Tutte le età/taglie</option>'+AGES.map(a=>`<option>${esc(a)}</option>`).join("");
+  updateSubcategories();
+}
+window.updateSubcategories=function(){
+  const subs=CATEGORIES[$("itemCategory").value]||[];
+  $("subcategoryList").innerHTML=subs.map(s=>`<option value="${esc(s)}">`).join("");
+  if(!$("itemSubcategory").value) $("itemSubcategory").value=subs[0]||"";
+};
+function requireName(){
+  const name=$("personName").value.trim();
+  if(!name){alert("Inserisci il tuo nome, così la famiglia sa chi ha prenotato o modificato qualcosa.");return "";}
+  localStorage.setItem("corredinoName",name);return name;
+}
+window.createList=async function(){
+  const name=requireName();if(!name)return;
+  const listName=$("listName").value.trim()||"Corredino della piccola";
+  const babyName=$("babyName").value.trim();
+  if(demoMode){
+    currentList={id:"demo",name:listName,babyName,ownerUid:"demo"};
+    currentMember={uid:"demo",name,role:"owner"};
+    members=[currentMember];items=[];saveDemo();showApp();return;
+  }
+  try{
+    const listRef=fb.doc(fb.collection(fb.db,"lists"));
+    currentList={id:listRef.id,name:listName,babyName,ownerUid:user.uid,createdAt:fb.serverTimestamp()};
+    await fb.setDoc(listRef,currentList);
+    currentMember={uid:user.uid,name,role:"owner",joinedAt:fb.serverTimestamp()};
+    await fb.setDoc(fb.doc(fb.db,"lists",listRef.id,"members",user.uid),currentMember);
+    localStorage.setItem("corredinoListId",listRef.id);
+    await ensureInvites();
+    subscribeList(listRef.id);
+    showApp();
+  }catch(e){console.error(e);alert("Non sono riuscito a creare la lista. Controlla la configurazione Firebase e le regole Firestore.");}
+};
+async function ensureInvites(){
+  if(demoMode || !canEdit()) return;
+  for(const role of ["viewer","editor"]){
+    const key=`corredinoInvite-${currentList.id}-${role}`;
+    let code=localStorage.getItem(key);
+    if(!code){code=makeInviteCode();localStorage.setItem(key,code);}
+    const hash=await sha256(code);
+    await fb.setDoc(fb.doc(fb.db,"invites",hash),{listId:currentList.id,role,createdBy:user.uid,createdAt:fb.serverTimestamp()},{merge:true});
+  }
+}
+window.joinList=async function(){
+  const name=requireName();if(!name)return;
+  if(demoMode){alert("L'invito condiviso funzionerà dopo il collegamento a Firebase.");return;}
+  try{
+    const hash=await sha256(pendingInvite);
+    const inviteSnap=await fb.getDoc(fb.doc(fb.db,"invites",hash));
+    if(!inviteSnap.exists()) throw new Error("Invito non valido");
+    const invite=inviteSnap.data();
+    currentMember={uid:user.uid,name,role:invite.role,inviteHash:hash,joinedAt:fb.serverTimestamp()};
+    await fb.setDoc(fb.doc(fb.db,"lists",invite.listId,"members",user.uid),currentMember,{merge:true});
+    localStorage.setItem("corredinoListId",invite.listId);
+    if(await loadList(invite.listId)) showApp();
+  }catch(e){console.error(e);alert("Invito non valido o scaduto. Chiedi alla famiglia di condividere di nuovo il link.");}
+};
+async function loadList(listId){
+  const memberSnap=await fb.getDoc(fb.doc(fb.db,"lists",listId,"members",user.uid));
+  if(!memberSnap.exists()) return false;
+  currentMember={uid:user.uid,...memberSnap.data()};
+  const listSnap=await fb.getDoc(fb.doc(fb.db,"lists",listId));
+  if(!listSnap.exists()) return false;
+  currentList={id:listId,...listSnap.data()};
+  subscribeList(listId);
+  if(canEdit()) ensureInvites().catch(console.error);
+  return true;
+}
+function subscribeList(listId){
+  unsubscribers.forEach(fn=>fn());unsubscribers=[];
+  unsubscribers.push(fb.onSnapshot(fb.doc(fb.db,"lists",listId),snap=>{if(snap.exists()){currentList={id:listId,...snap.data()};renderHeader();}}));
+  unsubscribers.push(fb.onSnapshot(fb.collection(fb.db,"lists",listId,"items"),snap=>{items=snap.docs.map(d=>({id:d.id,...d.data()}));renderItems();}));
+  unsubscribers.push(fb.onSnapshot(fb.collection(fb.db,"lists",listId,"members"),snap=>{members=snap.docs.map(d=>({uid:d.id,...d.data()}));renderMembers();}));
+}
+function showApp(){
+  $("setupView").classList.add("hidden");$("appView").classList.remove("hidden");$("bottomNav").classList.remove("hidden");
+  renderHeader();renderItems();renderMembers();
+  $("inviteBox").classList.toggle("hidden",!canEdit());
+  if(!canEdit()) $("navAdd").textContent="Proponi";
+}
+function renderHeader(){
+  if(!currentList)return;
+  $("listTitle").textContent=currentList.babyName?`Corredino di ${currentList.babyName}`:currentList.name;
+  $("subtitle").textContent=demoMode?"Demo su questo dispositivo":"Lista condivisa con la famiglia";
+  $("roleText").textContent=`Sei ${currentMember.name} • ${roleLabel(currentMember.role)}${canEdit()?" • puoi modificare la lista":" • puoi vedere e prenotare regali"}`;
+}
+window.switchTab=function(tab){
+  ["list","add","family"].forEach(t=>{
+    $("view"+t[0].toUpperCase()+t.slice(1)).classList.toggle("hidden",t!==tab);
+    $("nav"+t[0].toUpperCase()+t.slice(1)).classList.toggle("active",t===tab);
+  });
+};
+function itemMissing(item){return Math.max(0,(Number(item.desired)||0)-(Number(item.owned)||0))}
+function itemStatus(item){
+  if(itemMissing(item)===0 && Number(item.desired)>0) return ["done","Completo"];
+  if(item.status==="reserved") return ["reserved",`Prenotato${item.from?` da ${item.from}`:""}`];
+  if(item.status==="gift") return ["done","Ricevuto in regalo"];
+  if(item.status==="owned") return ["done","Già comprato"];
+  return ["missing","Ancora utile"];
+}
+function renderItems(){
+  if(!currentList)return;
+  const q=$("searchInput").value.trim().toLowerCase(),cat=$("categoryFilter").value,status=$("statusFilter").value,age=$("ageFilter").value,sort=$("sortSelect").value;
+  let list=items.filter(item=>{
+    const hay=`${item.name} ${item.category} ${item.subcategory} ${item.age} ${item.variant} ${item.note}`.toLowerCase();
+    const st=itemStatus(item)[0];
+    return (!q||hay.includes(q))&&(!cat||item.category===cat)&&(!age||item.age===age)&&(!status||st===status);
+  });
+  list.sort((a,b)=>{
+    if(sort==="name")return a.name.localeCompare(b.name);
+    if(sort==="age")return AGES.indexOf(a.age)-AGES.indexOf(b.age)||a.name.localeCompare(b.name);
+    if(sort==="missing")return itemMissing(b)-itemMissing(a)||a.name.localeCompare(b.name);
+    return a.category.localeCompare(b.category)||AGES.indexOf(a.age)-AGES.indexOf(b.age)||a.name.localeCompare(b.name);
+  });
+  $("sumItems").textContent=items.length;
+  $("sumOwned").textContent=items.reduce((s,i)=>s+(Number(i.owned)||0),0);
+  $("sumMissing").textContent=items.reduce((s,i)=>s+itemMissing(i),0);
+  $("itemsContainer").innerHTML=list.length?list.map(item=>{
+    const [st,label]=itemStatus(item),desired=Number(item.desired)||0,owned=Number(item.owned)||0,pct=desired?Math.min(100,owned/desired*100):100;
+    return `<article class="item">
+      <div class="item-head"><div><div class="item-title">${esc(item.name)}</div>
+      <span class="tag">${esc(item.category)}</span><span class="tag">${esc(item.subcategory)}</span><span class="tag">${esc(item.age)}</span>${item.variant?`<span class="tag">${esc(item.variant)}</span>`:""}
+      <div class="status ${st}" style="margin-top:6px">${esc(label)}${itemMissing(item)?` • ne mancano ${itemMissing(item)}`:""}</div>
+      ${item.note?`<div class="muted">${esc(item.note)}</div>`:""}</div>
+      <div class="qty">${canEdit()?`<button onclick="changeQty('${item.id}',-1)">−</button>`:""}<strong>${owned} / ${desired}</strong>${canEdit()?`<button onclick="changeQty('${item.id}',1)">+</button>`:""}</div></div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <div class="actions">
+        ${!canEdit()&&itemMissing(item)>0&&item.status!=="reserved"?`<button class="small" onclick="reserveItem('${item.id}')">Prenoto questo regalo</button>`:""}
+        ${canEdit()?`<button class="small" onclick="editItem('${item.id}')">Modifica</button><button class="small danger" onclick="deleteItem('${item.id}')">Elimina</button>`:""}
+      </div>
+    </article>`;
+  }).join(""):'<p class="muted">Nessun oggetto trovato. Aggiungi il primo dalla sezione Aggiungi.</p>';
+}
+window.resetForm=function(){
+  $("itemId").value="";$("itemName").value="";$("itemSubcategory").value="";$("itemOwned").value=0;$("itemDesired").value=1;$("itemVariant").value="";$("itemFrom").value="";$("itemNote").value="";$("itemStatus").value="to_buy";$("formTitle").textContent="Aggiungi oggetto";updateSubcategories();
+};
+window.editItem=function(id){
+  const item=items.find(i=>i.id===id);if(!item)return;
+  $("itemId").value=id;$("itemName").value=item.name;$("itemCategory").value=item.category;updateSubcategories();$("itemSubcategory").value=item.subcategory;$("itemAge").value=item.age;$("itemStatus").value=item.status;$("itemOwned").value=item.owned;$("itemDesired").value=item.desired;$("itemVariant").value=item.variant||"";$("itemFrom").value=item.from||"";$("itemNote").value=item.note||"";$("formTitle").textContent="Modifica oggetto";switchTab("add");
+};
+window.saveItem=async function(){
+  if(!canEdit()){alert("Solo proprietaria e redattori possono modificare la lista. Puoi prenotare un regalo dalla lista.");return;}
+  const name=$("itemName").value.trim();if(!name)return alert("Inserisci il nome dell'oggetto.");
+  const id=$("itemId").value||uid();
+  const item={name,category:$("itemCategory").value,subcategory:$("itemSubcategory").value.trim()||"Altro",age:$("itemAge").value,status:$("itemStatus").value,owned:Math.max(0,Number($("itemOwned").value)||0),desired:Math.max(0,Number($("itemDesired").value)||0),variant:$("itemVariant").value.trim(),from:$("itemFrom").value.trim(),note:$("itemNote").value.trim(),updatedBy:currentMember.name,updatedAt:demoMode?new Date().toISOString():fb.serverTimestamp()};
+  try{
+    if(demoMode){const i=items.findIndex(x=>x.id===id);if(i>=0)items[i]={id,...item};else items.push({id,...item});saveDemo();}
+    else await fb.setDoc(fb.doc(fb.db,"lists",currentList.id,"items",id),item,{merge:true});
+    resetForm();switchTab("list");toast("Oggetto salvato");renderItems();
+  }catch(e){console.error(e);alert("Salvataggio non riuscito.");}
+};
+window.changeQty=async function(id,delta){
+  const item=items.find(i=>i.id===id);if(!item||!canEdit())return;
+  const owned=Math.max(0,(Number(item.owned)||0)+delta);
+  const status=owned>=(Number(item.desired)||0)&&Number(item.desired)>0?"owned":item.status;
+  if(demoMode){item.owned=owned;item.status=status;saveDemo();renderItems();}
+  else await fb.updateDoc(fb.doc(fb.db,"lists",currentList.id,"items",id),{owned,status,updatedBy:currentMember.name,updatedAt:fb.serverTimestamp()});
+};
+window.deleteItem=async function(id){
+  if(!canEdit()||!confirm("Eliminare questo oggetto dalla lista?"))return;
+  if(demoMode){items=items.filter(i=>i.id!==id);saveDemo();renderItems();}
+  else await fb.deleteDoc(fb.doc(fb.db,"lists",currentList.id,"items",id));
+};
+window.reserveItem=async function(id){
+  if(!confirm("Vuoi prenotare questo regalo? La famiglia vedrà che te ne occupi tu."))return;
+  if(demoMode){const item=items.find(i=>i.id===id);item.status="reserved";item.from=currentMember.name;saveDemo();renderItems();}
+  else await fb.updateDoc(fb.doc(fb.db,"lists",currentList.id,"items",id),{status:"reserved",from:currentMember.name,reservedByUid:user.uid,updatedAt:fb.serverTimestamp()});
+  toast("Regalo prenotato");
+};
+function renderMembers(){
+  $("membersContainer").innerHTML=members.length?members.map(m=>`<div class="item"><strong>${esc(m.name||"Familiare")}</strong> <span class="tag">${esc(roleLabel(m.role))}</span></div>`).join(""):'<p class="muted">Nessun membro ancora.</p>';
+  $("inviteBox").classList.toggle("hidden",!canEdit()||demoMode);
+}
+window.shareInvite=async function(role){
+  await ensureInvites();
+  const code=localStorage.getItem(`corredinoInvite-${currentList.id}-${role}`);
+  const url=`${location.origin}${location.pathname}?invite=${encodeURIComponent(code)}`;
+  const text=role==="editor"?"Ti invito a modificare la lista Corredino della piccola:":"Ti invito a vedere la lista Corredino della piccola e prenotare un regalo:";
+  if(navigator.share){try{await navigator.share({title:"Corredino",text,url});return;}catch{}}
+  await navigator.clipboard.writeText(`${text}\n${url}`);toast("Link di invito copiato");
+};
+function download(content,filename,type){
+  const blob=content instanceof Blob?content:new Blob([content],{type});const file=new File([blob],filename,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:filename}).catch(()=>{});return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+window.exportCSV=function(){
+  const rows=[["Categoria","Sottocategoria","Oggetto","Età/taglia","Quantità avuta","Quantità desiderata","Stato","Colore/stagione","Da","Note"]];
+  items.forEach(i=>rows.push([i.category,i.subcategory,i.name,i.age,i.owned,i.desired,itemStatus(i)[1],i.variant,i.from,i.note]));
+  download(rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n"),"Corredino.csv","text/csv;charset=utf-8");
+};
+window.exportJSON=function(){download(JSON.stringify({list:currentList,items},null,2),"Corredino_Backup.json","application/json")};
+window.copyMissing=async function(){
+  const missing=items.filter(i=>itemMissing(i)>0);
+  const text=missing.length?["Cose ancora utili per la piccola:",...missing.map(i=>`- ${i.name} (${i.age}): ne mancano ${itemMissing(i)}`)].join("\n"):"La lista è completa.";
+  if(navigator.share){try{await navigator.share({title:"Corredino",text});return;}catch{}}
+  await navigator.clipboard.writeText(text);toast("Elenco copiato");
+};
+init();
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}));
+</script>
+</body>
+</html>
