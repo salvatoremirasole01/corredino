@@ -106,6 +106,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,25
       <p class="muted">Chi entra come familiare può vedere la lista e prenotare un regalo. Solo proprietaria e redattori possono aggiungere o modificare gli oggetti.</p>
       <div class="field" style="margin-bottom:10px"><label>Il tuo nome nella lista</label><input id="myName" placeholder="Es. Salvatore, Zio Salvo, Mamma"></div>
       <button class="secondary" onclick="saveMyName()">Salva il mio nome</button>
+      <p class="muted" id="listCode"></p>
       <div id="membersContainer"></div>
       <div id="inviteBox" class="hidden">
         <button class="secondary" onclick="shareInvite('viewer')">Condividi invito famiglia</button>
@@ -145,7 +146,8 @@ const AGES = ["Non applicabile","0-1 mese","1-3 mesi","3-6 mesi","6-9 mesi","9-1
 const config = window.CORREDINO_FIREBASE_CONFIG || {};
 const demoMode = !config.apiKey || config.apiKey.includes("INSERISCI");
 let fb = null, user = null, currentList = null, currentMember = null, items = [], members = [], unsubscribers = [];
-let pendingInvite = new URLSearchParams(location.search).get("invite") || localStorage.getItem("corredinoInvite") || "";
+const inviteFromUrl = new URLSearchParams(location.search).get("invite") || "";
+let pendingInvite = inviteFromUrl || localStorage.getItem("corredinoInvite") || "";
 if (pendingInvite) localStorage.setItem("corredinoInvite", pendingInvite);
 
 const $ = id => document.getElementById(id);
@@ -201,7 +203,9 @@ async function init(){
     try{
       await initFirebase();
       const savedListId=localStorage.getItem("corredinoListId");
-      if(savedListId && await loadList(savedListId)) {showApp();return;}
+      // Un link di invito appena aperto ha la precedenza su una lista
+      // salvata in precedenza su questo dispositivo.
+      if(!inviteFromUrl && savedListId && await loadList(savedListId)) {showApp();return;}
     }catch(e){console.error(e);toast("Connessione al database non riuscita");}
   }
   $("setupView").classList.remove("hidden");
@@ -272,6 +276,8 @@ window.joinList=async function(){
       await fb.setDoc(memberRef,currentMember,{merge:true});
     }
     localStorage.setItem("corredinoListId",invite.listId);
+    localStorage.removeItem("corredinoInvite");
+    history.replaceState(null,"",location.pathname);
     if(await loadList(invite.listId)) showApp();
   }catch(e){console.error(e);alert("Invito non valido o scaduto. Chiedi alla famiglia di condividere di nuovo il link.");}
 };
@@ -398,6 +404,7 @@ window.saveMyName=async function(){
 };
 function renderMembers(){
   if(currentMember&&document.activeElement!==$("myName"))$("myName").value=currentMember.name||"";
+  if(currentList)$("listCode").textContent=`Codice lista: ${String(currentList.id).slice(0,6)}`;
   $("membersContainer").innerHTML=members.length?members.map(m=>`<div class="item"><strong>${esc(m.name||"Familiare")}</strong> <span class="tag">${esc(roleLabel(m.role))}</span></div>`).join(""):'<p class="muted">Nessun membro ancora.</p>';
   $("inviteBox").classList.toggle("hidden",!canEdit()||demoMode);
 }
