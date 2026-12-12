@@ -72,8 +72,18 @@ service cloud.firestore {
         allow update: if isOwner(listId)
           || (
             request.auth.uid == memberUid
-            && request.resource.data.role == resource.data.role
             && request.resource.data.uid == resource.data.uid
+            && (
+              request.resource.data.role == resource.data.role
+              || (
+                // Promozione tramite un nuovo invito valido, es. da
+                // familiare a redattore.
+                request.resource.data.role in ['viewer', 'editor']
+                && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash))
+                && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)).data.listId == listId
+                && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)).data.role == request.resource.data.role
+              )
+            )
           );
         allow delete: if isOwner(listId) && memberUid != request.auth.uid;
       }
