@@ -2,10 +2,10 @@
 // possono stare nel frontend; la sicurezza è applicata da firestore.rules.
 // Non inserire mai chiavi private o service account in questo file.
 window.CORREDINO_FIREBASE_CONFIG = {
-  apiKey: "INSERISCI_API_KEY",
-  authDomain: "INSERISCI_PROJECT_ID.firebaseapp.com",
-  projectId: "INSERISCI_PROJECT_ID",
-  storageBucket: "INSERISCI_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "INSERISCI_SENDER_ID",
-  appId: "INSERISCI_APP_ID"
+  apiKey: "AIzaSyCU5c4DOintO28coA6yVEQTB8CFGpfo27k",
+  authDomain: "corredino.firebaseapp.com",
+  projectId: "corredino",
+  storageBucket: "corredino.firebasestorage.app",
+  messagingSenderId: "590196721909",
+  appId: "1:590196721909:web:6949a0492f9a2b15dbddbc"
 };
