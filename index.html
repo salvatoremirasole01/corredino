@@ -104,6 +104,8 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,25
     <div class="card">
       <h2>Famiglia e condivisione</h2>
       <p class="muted">Chi entra come familiare può vedere la lista e prenotare un regalo. Solo proprietaria e redattori possono aggiungere o modificare gli oggetti.</p>
+      <div class="field" style="margin-bottom:10px"><label>Il tuo nome nella lista</label><input id="myName" placeholder="Es. Salvatore, Zio Salvo, Mamma"></div>
+      <button class="secondary" onclick="saveMyName()">Salva il mio nome</button>
       <div id="membersContainer"></div>
       <div id="inviteBox" class="hidden">
         <button class="secondary" onclick="shareInvite('viewer')">Condividi invito famiglia</button>
@@ -379,7 +381,17 @@ window.reserveItem=async function(id){
   else await fb.updateDoc(fb.doc(fb.db,"lists",currentList.id,"items",id),{status:"reserved",from:currentMember.name,reservedByUid:user.uid,updatedAt:fb.serverTimestamp()});
   toast("Regalo prenotato");
 };
+window.saveMyName=async function(){
+  const name=$("myName").value.trim();
+  if(!name)return alert("Inserisci il nome da mostrare nella lista.");
+  currentMember.name=name;
+  const me=members.find(m=>m.uid===currentMember.uid);if(me)me.name=name;
+  if(demoMode)saveDemo();
+  else await fb.updateDoc(fb.doc(fb.db,"lists",currentList.id,"members",user.uid),{name});
+  renderHeader();renderMembers();toast("Nome aggiornato");
+};
 function renderMembers(){
+  if(currentMember&&document.activeElement!==$("myName"))$("myName").value=currentMember.name||"";
   $("membersContainer").innerHTML=members.length?members.map(m=>`<div class="item"><strong>${esc(m.name||"Familiare")}</strong> <span class="tag">${esc(roleLabel(m.role))}</span></div>`).join(""):'<p class="muted">Nessun membro ancora.</p>';
   $("inviteBox").classList.toggle("hidden",!canEdit()||demoMode);
 }
