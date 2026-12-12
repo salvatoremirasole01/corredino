@@ -1,4 +1,4 @@
-const CACHE = "corredino-v2";
+const CACHE = "corredino-v3";
 const ASSETS = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
