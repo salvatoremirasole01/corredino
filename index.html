@@ -263,8 +263,14 @@ window.joinList=async function(){
     const inviteSnap=await fb.getDoc(fb.doc(fb.db,"invites",hash));
     if(!inviteSnap.exists()) throw new Error("Invito non valido");
     const invite=inviteSnap.data();
-    currentMember={uid:user.uid,name,role:invite.role,inviteHash:hash,joinedAt:fb.serverTimestamp()};
-    await fb.setDoc(fb.doc(fb.db,"lists",invite.listId,"members",user.uid),currentMember,{merge:true});
+    const memberRef=fb.doc(fb.db,"lists",invite.listId,"members",user.uid);
+    const existing=await fb.getDoc(memberRef);
+    if(existing.exists() && (existing.data().role==="owner" || existing.data().role==="editor" || existing.data().role===invite.role)){
+      await fb.updateDoc(memberRef,{name});
+    }else{
+      currentMember={uid:user.uid,name,role:invite.role,inviteHash:hash,joinedAt:fb.serverTimestamp()};
+      await fb.setDoc(memberRef,currentMember,{merge:true});
+    }
     localStorage.setItem("corredinoListId",invite.listId);
     if(await loadList(invite.listId)) showApp();
   }catch(e){console.error(e);alert("Invito non valido o scaduto. Chiedi alla famiglia di condividere di nuovo il link.");}
