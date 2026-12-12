@@ -1,0 +1,95 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(listId) {
+      return /databases/$(database)/documents/lists/$(listId)/members/$(request.auth.uid);
+    }
+
+    function isMember(listId) {
+      return signedIn() && exists(memberPath(listId));
+    }
+
+    function memberRole(listId) {
+      return get(memberPath(listId)).data.role;
+    }
+
+    function canEdit(listId) {
+      return isMember(listId) && memberRole(listId) in ['owner', 'editor'];
+    }
+
+    function isOwner(listId) {
+      return isMember(listId) && memberRole(listId) == 'owner';
+    }
+
+    match /invites/{inviteHash} {
+      // Solo lettura del singolo invito conoscendone il codice segreto.
+      // Le query/elencazioni degli inviti non sono consentite.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.role in ['viewer', 'editor']
+        && canEdit(request.resource.data.listId);
+      allow delete: if signedIn() && isOwner(resource.data.listId);
+    }
+
+    match /lists/{listId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if isMember(listId)
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if canEdit(listId)
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if isOwner(listId);
+
+      match /members/{memberUid} {
+        allow read: if isMember(listId) || request.auth.uid == memberUid;
+
+        allow create: if signedIn()
+          && request.auth.uid == memberUid
+          && request.resource.data.uid == memberUid
+          && (
+            (
+              request.resource.data.role == 'owner'
+              && get(/databases/$(database)/documents/lists/$(listId)).data.ownerUid == request.auth.uid
+            )
+            ||
+            (
+              request.resource.data.role in ['viewer', 'editor']
+              && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash))
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)).data.listId == listId
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)).data.role == request.resource.data.role
+            )
+          );
+
+        // Un membro può aggiornare il proprio nome; solo il proprietario
+        // può cambiare ruoli o rimuovere membri.
+        allow update: if isOwner(listId)
+          || (
+            request.auth.uid == memberUid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.uid == resource.data.uid
+          );
+        allow delete: if isOwner(listId) && memberUid != request.auth.uid;
+      }
+
+      match /items/{itemId} {
+        allow read: if isMember(listId);
+        allow create, delete: if canEdit(listId);
+        allow update: if canEdit(listId)
+          || (
+            isMember(listId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'from', 'reservedByUid', 'updatedAt'])
+            && request.resource.data.status == 'reserved'
+            && request.resource.data.reservedByUid == request.auth.uid
+          );
+      }
+    }
+  }
+}
